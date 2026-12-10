@@ -1,0 +1,14 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+# Ambiente / segredos
+.env
+# Banco local (é recriado automaticamente com dados de exemplo)
+instance/
+*.db
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store

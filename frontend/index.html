@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pronto Estoque</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Launcher exibido antes de liberar o jogo -->
+  <section id="launcher" class="launcher" aria-label="Inicialização do Pronto Estoque">
+    <div class="launcher-glow"></div>
+    <div class="launcher-card">
+      <div class="launcher-brand">
+        <img src="pronto-estoque-logo.png" alt="Logo Pronto Estoque" class="launcher-logo">
+        <div class="launcher-kicker">SISTEMA DE GESTÃO DE ARMAZÉM 3D</div>
+        <div class="launcher-title">PRONTO <span>ESTOQUE</span></div>
+        <div class="launcher-subtitle">DOS MESMOS CRIADORES DE <b>PRONTO PEÇAS</b></div>
+      </div>
+      <div class="launcher-divider"></div>
+      <div class="launcher-actions">
+        <button id="launcher-start" class="launcher-start"><span>▶</span> INICIAR JOGO</button>
+        <button id="launcher-settings-open" class="launcher-secondary"><span>⚙</span> CONFIGURAÇÕES</button>
+      </div>
+      <div class="launcher-footer"><span>PRONTO ESTOQUE · 3D WAREHOUSE</span><span>BUILD 1.0</span></div>
+    </div>
+    <div id="launcher-settings" class="settings-backdrop hidden">
+      <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="settings-heading"><div><small>PERSONALIZAÇÃO</small><h2 id="settings-title">Configurações</h2></div><button id="launcher-settings-close" class="settings-close" aria-label="Fechar">✕</button></div>
+        <label class="setting-row"><span><b>Qualidade gráfica</b><small>Define a resolução de renderização 3D</small></span><select id="setting-quality"><option value="low">Desempenho</option><option value="medium">Equilibrado</option><option value="high">Alta qualidade</option></select></label>
+        <label class="setting-row"><span><b>Sensibilidade da câmera</b><small>Velocidade ao girar com o mouse</small></span><input id="setting-sensitivity" type="range" min="3" max="12" step="1"></label>
+        <label class="setting-row"><span><b>Inverter eixo vertical</b><small>Inverte o movimento vertical do mouse</small></span><input id="setting-invert" type="checkbox"></label>
+        <div class="settings-actions"><button id="settings-defaults" class="launcher-secondary">Restaurar padrão</button><button id="settings-save" class="launcher-start">SALVAR CONFIGURAÇÕES</button></div>
+        <p class="settings-note">As configurações ficam salvas neste navegador.</p>
+      </div>
+    </div>
+  </section>
+  <canvas id="scene"></canvas>
+
+  <header class="hud top">
+    <div class="brand">Estoque<b>3D</b></div>
+    <div class="stats">
+      <span>Itens (SKUs) <b id="st-skus">–</b></span>
+      <span>Unidades <b id="st-units">–</b></span>
+      <span>Valor total <b id="st-value">–</b></span>
+    </div>
+    <button id="btn-dash" class="btn">Painel &amp; histórico</button>
+  </header>
+
+  <div id="prompt" class="hud prompt hidden"></div>
+
+  <footer class="hud help">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / setas: andar</span>
+    <span><kbd>Shift</kbd> correr</span>
+    <span><kbd>Espaço</kbd> pular</span>
+    <span>Mouse direito + arrastar: girar câmera</span><span>Roda do mouse: zoom</span>
+    <span><kbd>E</kbd> abrir prateleira</span>
+    <span><kbd>Esc</kbd> fechar</span>
+  </footer>
+
+  <!-- Painel da prateleira -->
+  <aside id="shelf-panel" class="panel hidden" aria-label="Prateleira">
+    <div class="panel-head">
+      <div>
+        <h2 id="sp-title">Prateleira</h2>
+        <small id="sp-sub"></small>
+      </div>
+      <button class="icon" id="sp-close" title="Fechar (Esc)">✕</button>
+    </div>
+
+    <div id="sp-items" class="items"></div>
+
+    <form id="add-form" class="add">
+      <h3>Adicionar novo item</h3>
+      <label>Nome<input name="name" maxlength="60" required placeholder="Ex.: Arroz 5kg" autocomplete="off"></label>
+      <div class="row">
+        <label>Quantidade<input name="quantity" type="number" min="1" step="1" value="1" required></label>
+        <label>Valor unitário (R$)<input name="unit_price" type="number" min="0" step="0.01" value="0.00" required></label>
+      </div>
+      <button class="btn primary" type="submit">Adicionar à prateleira</button>
+    </form>
+  </aside>
+
+  <!-- Painel geral -->
+  <div id="dash" class="modal hidden">
+    <div class="modal-card app-window">
+      <div class="app-titlebar"><div class="app-brand"><span class="app-dot"></span><div><b>ESTOQUE 3D</b><small>Terminal de controle · Sistema do armazém</small></div></div><div class="app-title-actions"><span class="online-state">● SISTEMA ONLINE</span><button class="icon" id="dash-close" title="Fechar aplicativo">✕</button></div></div>
+      <nav class="app-tabs"><button class="app-tab active" data-tab="overview">Visão geral</button><button class="app-tab" data-tab="shelves">Prateleiras</button><button class="app-tab" data-tab="moves">Movimentações</button><button class="btn sm app-refresh" id="dash-refresh">↻ Atualizar</button></nav>
+      <section class="app-page" id="dash-overview"><div class="app-welcome"><div><small>PAINEL DE OPERAÇÕES</small><h2>Visão geral do estoque</h2><p>Acompanhe indicadores e atividade do armazém.</p></div><div class="app-clock">● Conectado à base de dados</div></div>
+        <div class="metric-grid"><article class="metric-card"><small>PRODUTOS (SKUs)</small><strong id="dash-skus">–</strong><span>Tipos cadastrados</span></article><article class="metric-card"><small>UNIDADES EM ESTOQUE</small><strong id="dash-units">–</strong><span>Quantidade total</span></article><article class="metric-card"><small>VALOR INVENTARIADO</small><strong id="dash-value">–</strong><span>Valor estimado</span></article></div>
+        <div class="app-section"><div class="section-heading"><h3>Resumo por prateleira</h3><button class="text-action" data-go-tab="shelves">Ver todas →</button></div><div class="table-wrap"><table id="dash-shelves"></table></div></div>
+        <div class="app-section"><div class="section-heading"><h3>Atividade recente</h3><button class="text-action" data-go-tab="moves">Ver histórico →</button></div><div class="table-wrap"><table id="dash-moves"></table></div></div></section>
+      <section class="app-page hidden" id="dash-shelves-page"><div class="app-welcome"><div><small>INVENTÁRIO</small><h2>Prateleiras</h2><p>Consulte quantidade e valor por localização.</p></div></div><div class="search-row"><input id="dash-shelf-search" type="search" placeholder="Buscar prateleira ou descrição..."><span id="dash-shelf-count"></span></div><div class="table-wrap"><table id="dash-shelves-all"></table></div></section>
+      <section class="app-page hidden" id="dash-moves-page"><div class="app-welcome"><div><small>RASTREABILIDADE</small><h2>Movimentações</h2><p>Histórico de entradas, saídas, cadastros e remoções.</p></div></div><div class="search-row"><input id="dash-move-search" type="search" placeholder="Buscar item, tipo ou prateleira..."></div><div class="table-wrap"><table id="dash-moves-all"></table></div></section>
+      <div class="app-statusbar"><span>● Banco de dados conectado</span><span>Estoque 3D · Terminal local</span></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="loading" class="loading">Carregando estoque…</div>
+
+  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/startup.js"></script>
+</body>
+</html>
