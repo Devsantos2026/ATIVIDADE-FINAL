@@ -10,7 +10,7 @@ Todos os dados ficam **persistidos em banco de dados** (nada fixo no JavaScript)
 |---|---|---|
 | _Nome 1_ | @usuario1 | Backend: modelo de dados, API REST e testes |
 | _Nome 2_ | @usuario2 | Frontend 3D: cena Three.js, avatar e colisão |
-| _Nome 3_ | @usuario3 | Frontend UI: painel de itens, dashboard, estilos |
+| _Nome 3_ | @Devsantos2026| Frontend UI: painel de itens, dashboard, estilos |
 | _Nome 4_ | @usuario4 | Integração, README, revisão de PRs e testes manuais |
 
 > Preencham com os dados reais da equipe antes da entrega.
